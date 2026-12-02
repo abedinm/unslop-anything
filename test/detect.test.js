@@ -5714,3 +5714,18 @@ test("slop-gradient catches Flutter SweepGradient and SwiftUI EllipticalGradient
     [],
   );
 });
+
+test("fixed-text-size catches Flutter MediaQuery.withNoTextScaling and withClampedTextScaling at 1.0 (issue #516)", () => {
+  const lines = (src) => scanSource(src, "app.dart", { kind: "mobile" }).filter((f) => f.rule === "fixed-text-size").map((f) => f.line);
+  for (const src of [
+    "MediaQuery.withNoTextScaling(child: child);\n",
+    "MediaQuery.withClampedTextScaling(maxScaleFactor: 1.0, child: child);\n",
+    "MediaQuery.withClampedTextScaling(maxScaleFactor: 1, child: child);\n",
+    "MediaQuery.withClampedTextScaling(minScaleFactor: 0.8, child: Text('x'), maxScaleFactor: 1.0);\n",
+  ]) assert.deepStrictEqual(lines(src), [1], src);
+  for (const src of [
+    "MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child);\n",
+    "MediaQuery.withClampedTextScaling(minScaleFactor: 1.0, child: child);\n",
+    "// MediaQuery.withNoTextScaling(child: child);\n",
+  ]) assert.deepStrictEqual(lines(src), [], src);
+});

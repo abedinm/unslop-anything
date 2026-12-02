@@ -2387,10 +2387,18 @@ const rules = [
       }
       const re = {
         js: /allowFontScaling\s*[=:]\s*\{?\s*false|maxFontSizeMultiplier\s*[=:]\s*\{?\s*1(?:\.0+)?(?![\d.])/,
-        dart: /textScaleFactor:\s*1(?:\.0+)?(?![\d.])|TextScaler\.noScaling|textScaler:\s*(?:const\s+)?TextScaler\.linear\(\s*1(?:\.0)?\s*\)/,
+        dart: /textScaleFactor:\s*1(?:\.0+)?(?![\d.])|MediaQuery\.withNoTextScaling\s*\(|TextScaler\.noScaling|textScaler:\s*(?:const\s+)?TextScaler\.linear\(\s*1(?:\.0)?\s*\)/,
         xml: /android:textSize="\d+(?:\.\d+)?(?:dp|px|dip)"/,
       }[stack];
-      return [...matches(re, code)].map((m) => m.index);
+      const hits = [...matches(re, code)].map((m) => m.index);
+      if (stack === "dart") {
+        // Issue #516: withClampedTextScaling only turns scaling off when maxScaleFactor is 1.
+        for (const m of matches(/MediaQuery\.withClampedTextScaling\s*\(/, code)) {
+          const args = code.slice(m.index + m[0].length, closeOf(code, m.index + m[0].length - 1));
+          if (/\bmaxScaleFactor:\s*1(?:\.0+)?(?![\d.])/.test(args)) hits.push(m.index);
+        }
+      }
+      return hits;
     },
   },
   {
