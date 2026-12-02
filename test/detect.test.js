@@ -5714,3 +5714,25 @@ test("slop-gradient catches Flutter SweepGradient and SwiftUI EllipticalGradient
     [],
   );
 });
+
+test("hover-only catches Vue, Svelte and Angular mouseenter handlers (issue #515)", () => {
+  const lines = (src, file, kind = "mobile") => scanSource(src, file, { kind }).filter((f) => f.rule === "hover-only").map((f) => f.line);
+  for (const [src, file] of [
+    ['<div @mouseenter="show = true">?</div>\n', "Tip.vue"],
+    ['<div @mouseover="show = true">?</div>\n', "Tip.vue"],
+    ['<div v-on:mouseenter="show = true">?</div>\n', "Tip.vue"],
+    ["<div on:mouseenter={open}>?</div>\n", "Tip.svelte"],
+    ["<div onmouseenter={open}>?</div>\n", "Tip.svelte"],
+    ["<div onmouseover={open}>?</div>\n", "Tip.svelte"],
+    ['<div (mouseenter)="show = true">?</div>\n', "tip.component.html"],
+    ['<div (mouseover)="show = true">?</div>\n', "tip.component.html"],
+  ]) assert.deepStrictEqual(lines(src, file), [1], src);
+  for (const [src, file] of [
+    ['<div @click="show = true">?</div>\n', "Tip.vue"],
+    ['<div @mouseleave="show = false">?</div>\n', "Tip.vue"],
+    ["<div on:click={open}>?</div>\n", "Tip.svelte"],
+    ['<div (click)="show = true">?</div>\n', "tip.component.html"],
+    ['<style>@media (hover: hover) { a:hover { color: red } }</style><div @mouseenter="x">?</div>\n', "Tip.vue"],
+  ]) assert.deepStrictEqual(lines(src, file), [], src);
+  assert.deepStrictEqual(lines('<div @mouseenter="show = true">?</div>\n', "Tip.vue", "web"), []);
+});
