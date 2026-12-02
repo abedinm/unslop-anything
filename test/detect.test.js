@@ -5729,3 +5729,59 @@ test("fixed-text-size catches Flutter MediaQuery.withNoTextScaling and withClamp
     "// MediaQuery.withNoTextScaling(child: child);\n",
   ]) assert.deepStrictEqual(lines(src), [], src);
 });
+
+test("hover-only catches Vue, Svelte and Angular mouseenter handlers (issue #515)", () => {
+  const lines = (src, file, kind = "mobile") => scanSource(src, file, { kind }).filter((f) => f.rule === "hover-only").map((f) => f.line);
+  for (const [src, file] of [
+    ['<div @mouseenter="show = true">?</div>\n', "Tip.vue"],
+    ['<div @mouseover="show = true">?</div>\n', "Tip.vue"],
+    ['<div v-on:mouseenter="show = true">?</div>\n', "Tip.vue"],
+    ["<div on:mouseenter={open}>?</div>\n", "Tip.svelte"],
+    ["<div onmouseenter={open}>?</div>\n", "Tip.svelte"],
+    ["<div onmouseover={open}>?</div>\n", "Tip.svelte"],
+    ['<div (mouseenter)="show = true">?</div>\n', "tip.component.html"],
+    ['<div (mouseover)="show = true">?</div>\n', "tip.component.html"],
+  ]) assert.deepStrictEqual(lines(src, file), [1], src);
+  for (const [src, file] of [
+    ['<div @click="show = true">?</div>\n', "Tip.vue"],
+    ['<div @mouseleave="show = false">?</div>\n', "Tip.vue"],
+    ["<div on:click={open}>?</div>\n", "Tip.svelte"],
+    ['<div (click)="show = true">?</div>\n', "tip.component.html"],
+    ['<style>@media (hover: hover) { a:hover { color: red } }</style><div @mouseenter="x">?</div>\n', "Tip.vue"],
+  ]) assert.deepStrictEqual(lines(src, file), [], src);
+  assert.deepStrictEqual(lines('<div @mouseenter="show = true">?</div>\n', "Tip.vue", "web"), []);
+});
+
+test("zoom-disabled reads user-scalable=false and any letter case (issue #514)", () => {
+  // Issue #514: browsers read any user-scalable keyword but yes as no, and viewport keys and values ignore case.
+  const lines = (content) =>
+    scanSource(`<meta name="viewport" content="width=device-width, ${content}">\n`, "index.html", { kind: "web" })
+      .filter((f) => f.rule === "zoom-disabled")
+      .map((f) => f.line);
+  for (const content of ["user-scalable=false", "user-scalable=NO", "USER-SCALABLE=no", "User-Scalable = False"]) {
+    assert.deepStrictEqual(lines(content), [1], content);
+  }
+  for (const content of ["user-scalable=yes", "user-scalable=1", "user-scalable=device-width", "USER-SCALABLE=YES", "USER-SCALABLE=01", "MAXIMUM-SCALE=1e1"]) {
+    assert.deepStrictEqual(lines(content), [], content);
+  }
+  // An attribute that only ends in the key is not a viewport setting.
+  const tag = (attr) => scanSource(`<div ${attr}></div>\n`, "index.html", { kind: "web" }).filter((f) => f.rule === "zoom-disabled");
+  assert.deepStrictEqual(tag("data-user-scalable=no"), []);
+  assert.deepStrictEqual(tag("DATA-MAXIMUM-SCALE=1"), []);
+});
+
+test("back-gesture catches UIKit navigation item back-button hiding (issue #517)", () => {
+  const hits = (source) => scanSource(source, "DetailViewController.swift", { kind: "mobile" })
+    .filter((finding) => finding.rule === "back-gesture")
+    .map((finding) => finding.line);
+  assert.deepStrictEqual(hits("navigationItem.hidesBackButton = true\n"), [1]);
+  assert.deepStrictEqual(hits("self.navigationItem.hidesBackButton = true\n"), [1]);
+  assert.deepStrictEqual(hits("hidesBackButton = true\n"), [1]);
+  assert.deepStrictEqual(hits("setHidesBackButton(true, animated: true)\n"), [1]);
+  assert.deepStrictEqual(hits("self.navigationItem.setHidesBackButton(true, animated: false)\n"), [1]);
+  assert.deepStrictEqual(hits(".navigationBarBackButtonHidden(true)\n"), [1]);
+  assert.deepStrictEqual(hits("navigationItem.hidesBackButton = false\n"), []);
+  assert.deepStrictEqual(hits("navigationItem.setHidesBackButton(false, animated: true)\n"), []);
+  assert.deepStrictEqual(hits("// navigationItem.hidesBackButton = true\n"), []);
+  assert.deepStrictEqual(hits("otherNavigationItem.hidesBackButton = true\n"), []);
+});
