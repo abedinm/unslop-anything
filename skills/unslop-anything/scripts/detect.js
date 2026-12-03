@@ -3267,7 +3267,7 @@ const rules = [
     stacks: null,
     message: "A greeting spending prime screen space.",
     fix: "Use that space for what a returning user came to do.",
-    find({ code }) {
+    find({ code, file }) {
       // Flag the greeting with or without "!": "Welcome back", "Welcome back,
       // Sarah", "Welcome back, {name}", "Welcome back!". Time-of-day greetings
       // ("Good morning", "Good afternoon", "Good evening", "Good ${timeOfDay}")
@@ -3296,6 +3296,8 @@ const rules = [
           const word = /^[A-Za-z][A-Za-z'’\-]*/.exec(after);
           if (word && ["world", "there", "everyone", "all"].includes(word[0].toLowerCase())) continue;
         }
+        // In ERB, `<%-` is a trimmed control tag.
+        if (m[0].includes("<%-") && !/\.ejs$/i.test(file)) continue;
         // A greeting inside a log call is not shown to a returning user (#474).
         if (insideLogCall(code, m.index)) continue;
         hits.push(m.index);
