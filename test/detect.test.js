@@ -4446,6 +4446,7 @@ test("template-theme catches Nuxt and SvelteKit starter leftovers (issue #397)",
   // Svelte's orange on its own, and a component that only starts with the name, stay quiet.
   assert.deepStrictEqual(rulesFor(".badge { color: #ff3e00; }\n", "app.css"), []);
   assert.deepStrictEqual(rulesFor("<template>\n  <NuxtWelcomeBanner />\n</template>\n", "app.vue"), []);
+  assert.deepStrictEqual(rulesFor("<template>\n  <nuxt-welcome-banner />\n</template>\n", "app.vue"), []);
 });
 
 test("slop-gradient reads rgb() and hsl() stops", () => {
